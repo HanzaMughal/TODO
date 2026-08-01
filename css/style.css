@@ -495,6 +495,24 @@ textarea:focus-visible {
   background-size: 100% 1.5px;
 }
 
+.delete-btn {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--sys-red);
+  background: color-mix(in srgb, var(--sys-red) 10%, var(--glass-fill));
+  border: 1px solid color-mix(in srgb, var(--sys-red) 24%, var(--glass-border));
+  box-shadow: var(--glass-inner-highlight);
+  margin-left: 6px;
+  transition: transform 0.16s var(--ease-out-fast), background 0.2s var(--ease-standard);
+}
+.delete-btn .icon { width: 18px; height: 18px; }
+.delete-btn:active { transform: scale(0.94); }
+.delete-btn:hover { background: color-mix(in srgb, var(--sys-red) 15%, var(--glass-fill-strong)); }
+
 .task-meta {
   display: flex;
   align-items: center;

@@ -141,6 +141,9 @@ function taskHTML(t) {
           ${t.notes ? `<span class="meta-notes">${esc(t.notes)}</span>` : ''}
         </div>` : ''}
       </div>
+      <button class="delete-btn glass" type="button" aria-label="Delete task: ${esc(t.title)}">
+        <svg class="icon"><use href="#i-trash"/></svg>
+      </button>
       <svg class="icon flag p-${t.priority}" aria-hidden="true"><use href="#i-flag"/></svg>
     </div>
   </div>`;
@@ -232,9 +235,13 @@ let suppressClick = false;
 
 listEl.addEventListener('click', e => {
   if (suppressClick) { suppressClick = false; return; }
+  const deleteBtn = e.target.closest('.delete-btn');
   const checkBtn = e.target.closest('.check-btn');
   const card = e.target.closest('.task-card');
-  if (checkBtn) {
+  if (deleteBtn) {
+    const item = deleteBtn.closest('.task-item');
+    deleteTask(item.dataset.id, item);
+  } else if (checkBtn) {
     const item = checkBtn.closest('.task-item');
     toggleDone(item.dataset.id, item);
   } else if (card) {
