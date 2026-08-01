@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Glass Tasks</title>
+<link rel="stylesheet" href="css/style.css">
+<script>
+/* Theme + Liquid Glass boot — runs before first paint to avoid a flash
+   of the wrong theme. Mirrors the mapping logic in script/app.js. */
+(function () {
+  try {
+    var s = JSON.parse(localStorage.getItem('glasstasks.settings') || '{}');
+    var theme = s.theme || 'system';
+    var dark = theme === 'dark' || (theme === 'system' &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    var t = Math.min(100, Math.max(0, s.glass == null ? 60 : s.glass)) / 100;
+    var rgb = dark ? '40,40,44' : '255,255,255';
+    var a = 0.35 + t * 0.35;
+    var st = document.documentElement.style;
+    st.setProperty('--glass-blur', (8 + t * 32).toFixed(1) + 'px');
+    st.setProperty('--glass-saturate', Math.round(120 + t * 80) + '%');
+    st.setProperty('--glass-fill', 'rgba(' + rgb + ',' + a.toFixed(2) + ')');
+    st.setProperty('--glass-fill-strong', 'rgba(' + rgb + ',' + Math.min(0.92, a + 0.18).toFixed(2) + ')');
+  } catch (e) { /* localStorage unavailable — CSS defaults apply */ }
+})();
+</script>
+</head>
+<body>
+
+<!-- Inline icon sprite. This mirrors assets/icons.svg; it is inlined because
+     browsers block external SVG sprite references over file:// (CORS). -->
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M8.4 12.4l2.4 2.4 4.8-5.2"/></symbol>
+  <symbol id="i-check-circle-fill" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="currentColor" stroke="none"/><path d="M8.2 12.5l2.5 2.5 5.1-5.5" stroke="#fff" stroke-width="2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 6.6h15M9.6 6.2V5c0-.5.4-.9.9-.9h3c.5 0 .9.4.9.9v1.2M6.6 6.6l.7 11.9c.1.7.6 1.2 1.3 1.2h6.8c.7 0 1.2-.5 1.3-1.2l.7-11.9M10.1 10.4v5.9M13.9 10.4v5.9"/></symbol>
+  <symbol id="i-ellipsis" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.5" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5.8" width="16" height="14.4" rx="3.2"/><path d="M4 10.4h16M8.4 3.6v3.8M15.6 3.6v3.8"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M4.6 11.4V6.2c0-.9.7-1.6 1.6-1.6h5.2c.4 0 .8.2 1.1.5l6.5 6.5c.6.6.6 1.6 0 2.3l-4.9 4.9c-.6.6-1.6.6-2.3 0l-6.5-6.5c-.3-.3-.5-.7-.5-1.1z"/><circle cx="9" cy="9" r="1.3"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.8" stroke-width="3" stroke-dasharray="2.4 2.94"/><circle cx="12" cy="12" r="2.9"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.4"/><path d="M15.5 15.5L20 20"/></symbol>
+  <symbol id="i-xmark-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6.2 20.5V4.8"/><path d="M6.2 5.6c1.9-1.6 3.9-1.7 5.9-.5 1.9 1.1 3.6 1 5.4-.3.2-.1.5 0 .5.3v7.9c0 .2-.1.4-.3.5-1.9 1.3-3.8 1.4-5.7.3-1.9-1.1-3.8-1-5.8.5"/></symbol>
+  <symbol id="i-tray" viewBox="0 0 24 24"><path d="M4.2 13.3l2.4-5.9c.3-.7.9-1.1 1.6-1.1h7.6c.7 0 1.3.4 1.6 1.1l2.4 5.9M4.2 13.3V17c0 1.4 1.1 2.5 2.5 2.5h10.6c1.4 0 2.5-1.1 2.5-2.5v-3.7M4.2 13.3h4c.5 1.7 2 2.9 3.8 2.9s3.3-1.2 3.8-2.9h4"/></symbol>
+</svg>
+
+<div class="device">
+  <div class="island" aria-hidden="true"></div>
+
+  <div class="screen" id="screen">
+    <div class="wallpaper" aria-hidden="true"></div>
+
+    <!-- Status bar -->
+    <div class="statusbar" aria-hidden="true">
+      <span id="statusTime">9:41</span>
+      <span class="status-icons">
+        <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.7" y="4.8" width="3" height="7.2" rx="1"/><rect x="9.4" y="2.4" width="3" height="9.6" rx="1"/><rect x="14.1" y="0" width="3" height="12" rx="1"/></svg>
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M1.6 4.4a10.2 10.2 0 0 1 13.8 0"/><path d="M4.3 7a6.6 6.6 0 0 1 8.4 0"/><path d="M7 9.6a3 3 0 0 1 3 0"/></svg>
+        <svg width="27" height="12" viewBox="0 0 27 12" fill="none"><rect x="1" y="1" width="21.5" height="10" rx="3" stroke="currentColor" stroke-opacity=".45"/><rect x="3" y="3" width="14" height="6" rx="1.5" fill="currentColor"/><path d="M24.2 4.2v3.6a1.9 1.9 0 0 0 0-3.6z" fill="currentColor" fill-opacity=".5"/></svg>
+      </span>
+    </div>
+
+    <!-- Nav bar (glass fades in on scroll via --navp) -->
+    <header class="navbar" id="navbar" style="--navp:0">
+      <div class="navbar-bg glass" aria-hidden="true"></div>
+      <div class="navbar-row">
+        <span class="navbar-title">Tasks</span>
+        <button class="icon-btn glass" id="settingsBtn" type="button" aria-label="Open settings">
+          <svg class="icon"><use href="#i-gear"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Scrollable content -->
+    <main class="content" id="scrollView">
+      <h1 class="large-title">Tasks</h1>
+
+      <div class="segmented glass" id="filterSeg" role="tablist" aria-label="Filter tasks">
+        <span class="seg-indicator" aria-hidden="true"></span>
+        <button type="button" role="tab" data-value="all" aria-selected="true">All</button>
+        <button type="button" role="tab" data-value="active" aria-selected="false">Active</button>
+        <button type="button" role="tab" data-value="done" aria-selected="false">Done</button>
+      </div>
+
+      <label class="searchbar glass">
+        <svg class="icon sm"><use href="#i-search"/></svg>
+        <input id="searchInput" type="search" placeholder="Search" autocomplete="off" aria-label="Search tasks">
+        <button type="button" id="clearSearch" class="clear-btn" aria-label="Clear search" hidden>
+          <svg class="icon xs"><use href="#i-xmark-circle"/></svg>
+        </button>
+      </label>
+
+      <section class="task-list" id="taskList" aria-live="polite"></section>
+
+      <div class="empty-state" id="emptyState" hidden>
+        <svg class="icon empty-icon"><use href="#i-tray"/></svg>
+        <p id="emptyText">No tasks yet — tap + to add one.</p>
+      </div>
+    </main>
+
+    <!-- FAB -->
+    <button class="fab glass" id="fab" type="button" aria-label="Add a new task">
+      <svg class="icon"><use href="#i-plus"/></svg>
+    </button>
+
+    <div class="home-indicator" aria-hidden="true"></div>
+
+    <!-- Scrim + morph helper for the FAB → sheet transition -->
+    <div class="scrim" id="scrim" hidden></div>
+    <div class="morph glass" id="morph" hidden></div>
+
+    <!-- ===== New / Edit Task sheet ===== -->
+    <section class="sheet glass" id="taskSheet" role="dialog" aria-modal="true" aria-labelledby="sheetHeading" hidden>
+      <div class="sheet-grab" aria-hidden="true"><span class="grabber"></span></div>
+
+      <form class="sheet-inner" id="taskForm" novalidate>
+        <h2 class="sheet-title" id="sheetHeading">New Task</h2>
+
+        <input class="field title-field" id="taskTitle" type="text" placeholder="Task title"
+               autocomplete="off" maxlength="120" aria-label="Task title">
+        <textarea class="field notes-field" id="taskNotes" placeholder="Notes" rows="2" aria-label="Notes"></textarea>
+
+        <p class="field-label"><svg class="icon xs"><use href="#i-flag"/></svg> Priority</p>
+        <div class="chip-row" id="priorityRow"></div>
+
+        <p class="field-label"><svg class="icon xs"><use href="#i-calendar"/></svg> Due date</p>
+        <label class="field date-field">
+          <input type="date" id="taskDue" aria-label="Due date">
+        </label>
+
+        <p class="field-label"><svg class="icon xs"><use href="#i-tag"/></svg> Category</p>
+        <div class="chip-row wrap" id="categoryRow"></div>
+      </form>
+
+      <div class="sheet-bar">
+        <button type="button" class="btn-text" id="cancelBtn">Cancel</button>
+        <button type="submit" form="taskForm" class="btn-primary" id="saveBtn">Add Task</button>
+      </div>
+    </section>
+
+    <!-- ===== Settings sheet ===== -->
+    <section class="sheet glass" id="settingsSheet" role="dialog" aria-modal="true" aria-labelledby="settingsHeading" hidden>
+      <div class="sheet-grab" aria-hidden="true"><span class="grabber"></span></div>
+
+      <div class="sheet-inner">
+        <div class="sheet-head">
+          <h2 class="sheet-title" id="settingsHeading">Settings</h2>
+          <button type="button" class="btn-text" id="settingsDone">Done</button>
+        </div>
+
+        <p class="field-label">Appearance</p>
+        <div class="segmented glass" id="appearanceSeg" role="tablist" aria-label="Appearance">
+          <span class="seg-indicator" aria-hidden="true"></span>
+          <button type="button" role="tab" data-value="light">Light</button>
+          <button type="button" role="tab" data-value="dark">Dark</button>
+          <button type="button" role="tab" data-value="system">System</button>
+        </div>
+
+        <p class="field-label">Liquid Glass · <span id="glassValue">60</span>%</p>
+        <div class="glass-preview">
+          <span class="gp-blob b1"></span><span class="gp-blob b2"></span><span class="gp-blob b3"></span>
+          <div class="gp-pane glass">
+            <strong>Liquid Glass</strong>
+            <span id="gpBlur">24px blur</span>
+          </div>
+        </div>
+        <div class="slider-row">
+          <span class="slider-cap">Clear</span>
+          <input type="range" id="glassSlider" min="0" max="100" step="1" value="60" aria-label="Liquid Glass intensity">
+          <span class="slider-cap">Tinted</span>
+        </div>
+
+        <p class="field-label">About</p>
+        <div class="about-row glass">
+          <div class="about-text">
+            <strong>Glass Tasks</strong>
+            <span>Version 1.0 · Local-only Liquid Glass study</span>
+          </div>
+          <svg class="icon sm about-chev"><use href="#i-chevron-right"/></svg>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- /screen -->
+</div><!-- /device -->
+
+<script src="script/app.js" defer></script>
+</body>
+</html>
